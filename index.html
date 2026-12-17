@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Respawn | بطاقة الولاء الإلكترونية</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Tajawal for modern Arabic Gaming UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        gaming: {
+                            bg: '#09090b',
+                            card: '#12121a',
+                            border: '#1f1f2e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --primary-color: #06b6d4; /* Neon Cyan default */
+            --primary-glow: rgba(6, 182, 212, 0.5);
+            --secondary-color: #a855f7; /* Neon Purple */
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #07070c;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(168, 85, 247, 0.12) 0%, transparent 35%),
+                radial-gradient(circle at 85% 85%, rgba(6, 182, 212, 0.12) 0%, transparent 35%);
+            color: #f3f4f6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Custom Neon Utilities */
+        .neon-text {
+            color: var(--primary-color);
+            text-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        .neon-border {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 15px -3px var(--primary-glow);
+        }
+
+        .neon-btn {
+            background-color: var(--primary-color);
+            color: #000;
+            box-shadow: 0 0 15px var(--primary-glow);
+            transition: all 0.25s ease;
+        }
+        .neon-btn:hover {
+            filter: brightness(1.15);
+            transform: translateY(-2px);
+            box-shadow: 0 0 22px var(--primary-glow);
+        }
+
+        .stamp-earned {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            box-shadow: 0 0 18px var(--primary-glow);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .stamp-empty {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px dashed rgba(255, 255, 255, 0.12);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.6); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27273a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-color); }
+
+        .glass-panel {
+            background: rgba(18, 18, 26, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Lucky Card & Confetti Animations */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px var(--primary-glow), 0 0 36px rgba(168, 85, 247, 0.35); transform: scale(1); }
+            50% { box-shadow: 0 0 30px var(--primary-glow), 0 0 55px rgba(168, 85, 247, 0.65); transform: scale(1.03); }
+        }
+        .lucky-card-btn {
+            background: linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6);
+            animation: pulseGlow 1.8s infinite ease-in-out;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(380px) rotate(720deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: absolute;
+            top: 0;
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            animation: confettiFall 2.2s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes slotSpin {
+            0% { transform: translateY(-8px); opacity: 0.4; }
+            50% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(8px); opacity: 0.4; }
+        }
+        .spinning-prize {
+            animation: slotSpin 0.14s linear infinite;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- Custom Modal Container (Replaces alert/confirm) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-2xl p-6 w-full max-w-md border border-white/10 shadow-2xl transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-title" class="text-xl font-bold text-white"></h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-white/10">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="text-gray-300 text-sm mb-6"></div>
+            <div id="modal-footer" class="flex justify-end gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="w-full border-b border-white/10 bg-[#09090b]/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <!-- Brand / Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('customer')">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br from-cyan-500 to-purple-600 shadow-lg" id="header-logo-bg">
+                    <i data-lucide="gamepad-2" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 id="header-lounge-name" class="text-xl font-black tracking-wider text-white leading-tight">RESPAWN</h1>
+                    <p class="text-[11px] text-gray-400 font-semibold">بطاقة الولاء الإلكترونية</p>
+                </div>
+            </div>
+
+            <!-- Navigation Switcher -->
+            <div class="flex items-center gap-2">
+                <button id="btn-nav-customer" onclick="switchView('customer')" class="px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 bg-white/10 text-white transition">
+                    <i data-lucide="credit-card" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">واجهة الزبون</span>
+                </button>
+                <button id="btn-nav-admin" onclick="openAdminAuth()" class="px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 transition">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">الإدارة</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-10">
+
+        <!-- ========================================= -->
+        <!-- 1. CUSTOMER VIEW (واجهة الزبون)           -->
+        <!-- ========================================= -->
+        <section id="view-customer" class="space-y-8">
+            
+            <!-- Hero & Username Lookup -->
+            <div class="glass-panel rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+                <div class="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-purple-600/20 blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none"></div>
+
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/5 border border-white/10 text-gray-300 mb-4">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 neon-text"></i>
+                    احصل على ختم مجاني عند التفعيل لأول مرة!
+                </span>
+                
+                <h2 class="text-2xl sm:text-4xl font-black text-white mb-2">
+                    أهلاً بك في <span id="hero-lounge-name" class="neon-text">RESPAWN</span>
+                </h2>
+                <p class="text-gray-400 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                    أدخل اسم المستخدم الخاص بك المسجل في <strong class="text-white">iCafeCloud</strong> لعرض عدد الختوم المتوفرة لديك ومعرفة كم تبقى لك للحصول على <span id="hero-reward-desc" class="text-white font-bold">ساعة لعب مجانية</span>.
+                </p>
+
+                <!-- Search Form -->
+                <form onsubmit="handleCustomerLookup(event)" class="max-w-md mx-auto flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-grow">
+                        <i data-lucide="user" class="w-5 h-5 text-gray-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="customer-username-input" required placeholder="أدخل اسم المستخدم (مثال: Ahmad_99)" 
+                            class="w-full bg-[#09090b] border border-white/15 rounded-xl py-3 pr-11 pl-4 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 transition">
+                    </div>
+                    <button type="submit" class="neon-btn font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2 whitespace-nowrap">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                        عرض بطاقتي
+                    </button>
+                </form>
+
+                <!-- Quick Demo Users Hint -->
+                <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-gray-500">
+                    <span>حسابات تجريبية سريعة:</span>
+                    <button type="button" onclick="quickFillUser('Firas_Pro')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 transition">Firas_Pro</button>
+                    <button type="button" onclick="quickFillUser('Lina_GG')" class="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-gray-300 transition">Lina_GG</button>
+                </div>
+            </div>
+
+            <!-- Digital Loyalty Card Display (Hidden until user searched) -->
+            <div id="customer-card-section" class="hidden space-y-6">
+                
+                <!-- Card Header & Progress -->
+                <div class="glass-panel rounded-3xl p-6 sm:p-8 border neon-border relative overflow-hidden">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 id="card-username" class="text-2xl font-black text-white"></h3>
+                                <span id="card-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                    مفعلة
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-400 mt-1">
+                                قيمة كل ختم: <strong id="card-stamp-value" class="text-white">700</strong> ليرة سورية
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-3 bg-[#09090b] p-3 rounded-2xl border border-white/10">
+                            <div class="text-center px-3 border-l border-white/10">
+                                <p class="text-xs text-gray-400">ختومك الحالية</p>
+                                <p id="card-stamps-count" class="text-2xl font-black neon-text">0</p>
+                            </div>
+                            <div class="text-center px-3">
+                                <p class="text-xs text-gray-400">متبقي للجائزة</p>
+                                <p id="card-stamps-remaining" class="text-2xl font-black text-purple-400">10</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="mb-6">
+                        <div class="flex justify-between text-xs font-bold mb-2">
+                            <span class="text-gray-300">التقدم نحو الجائزة: <span id="card-reward-title" class="text-white">ساعة لعب مجانية</span></span>
+                            <span id="card-progress-percent" class="neon-text">0%</span>
+                        </div>
+                        <div class="w-full h-3.5 bg-[#09090b] rounded-full overflow-hidden border border-white/10 p-0.5">
+                            <div id="card-progress-bar" class="h-full rounded-full transition-all duration-700 ease-out" 
+                                style="width: 0%; background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));"></div>
+                        </div>
+                    </div>
+
+                    <!-- Reward Unlocked Banner -->
+                    <div id="reward-unlocked-banner" class="hidden mb-6 p-5 rounded-2xl bg-gradient-to-r from-amber-500/20 via-purple-500/20 to-cyan-500/20 border border-amber-400/50 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+                        <div class="flex items-center gap-3 text-center sm:text-right">
+                            <div class="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+                                <i data-lucide="gift" class="w-7 h-7"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-black text-white text-lg">🎉 بطاقتك اكتملت! (<span id="pending-cards-count">1</span> بطاقة جاهزة)</h4>
+                                <p class="text-xs text-amber-100/90">اضغط لفتح بطاقة الحظ العشوائية وكشف جائزتك، وسيتم بدء بطاقة جديدة تلقائياً!</p>
+                            </div>
+                        </div>
+                        <button onclick="openLuckyCardModal()" class="lucky-card-btn w-full sm:w-auto px-6 py-3 rounded-xl text-white font-black text-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            افتح بطاقة الحظ للحصول على جائزتك
+                        </button>
+                    </div>
+
+                    <!-- Stamps Grid -->
+                    <div id="stamps-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4 mb-6">
+                        <!-- Generated dynamically via JS -->
+                    </div>
+
+                    <!-- Simulated Sync with iCafeCloud -->
+                    <div class="pt-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="text-xs text-gray-400 flex items-center gap-2">
+                            <i data-lucide="info" class="w-4 h-4 text-cyan-400"></i>
+                            <span>يتم احتساب الختوم تلقائياً عند كل تعبئة رصيد (مثال: 1400 ل.س = ختمين).</span>
+                        </div>
+                        <button onclick="openSimulateTopUpModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-300 font-bold text-sm flex items-center justify-center gap-2 transition">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            تحديث الرصيد من iCafeCloud (محاكاة)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stamp & Transaction History -->
+                <div class="glass-panel rounded-3xl p-6">
+                    <h4 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 neon-text"></i>
+                        سجل الختوم والحركات
+                    </h4>
+                    <div id="customer-history-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                        <!-- Generated dynamically -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- 2. ADMIN PANEL (لوحة تحكم المدير)         -->
+        <!-- ========================================= -->
+        <section id="view-admin" class="hidden space-y-6">
+            
+            <!-- Admin Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel p-5 rounded-2xl">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                        <i data-lucide="sliders" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black text-white">لوحة تحكم المدير</h2>
+                        <p class="text-xs text-gray-400">إدارة الهوية، قواعد الختوم، العملاء، وربط API</p>
+                    </div>
+                </div>
+                <button onclick="switchView('customer')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-sm font-bold flex items-center justify-center gap-2 transition">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    العودة لواجهة الزبون
+                </button>
+            </div>
+
+            <!-- Admin Sub-Tabs -->
+            <div class="flex flex-wrap gap-2 border-b border-white/10 pb-2">
+                <button onclick="switchAdminTab('customers')" id="admin-tab-customers" class="px-4 py-2 rounded-xl text-sm font-bold bg-white/10 text-white transition flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    إدارة الزبائن (<span id="admin-total-users">0</span>)
+                </button>
+                <button onclick="switchAdminTab('notifications')" id="admin-tab-notifications" class="px-4 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-white transition flex items-center gap-2 relative">
+                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                    إشعارات الجوائز
+                    <span id="admin-notif-badge" class="hidden px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-red-500 text-white text-[10px] font-black leading-none shadow-lg">0</span>
+                </button>
+                <button onclick="switchAdminTab('prizes')" id="admin-tab-prizes" class="px-4 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-white transition flex items-center gap-2">
+                    <i data-lucide="gift" class="w-4 h-4"></i>
+                    قائمة الجوائز العشوائية
+                </button>
+                <button onclick="switchAdminTab('settings')" id="admin-tab-settings" class="px-4 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-white transition flex items-center gap-2">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    إعدادات الصالة والربط
+                </button>
+            </div>
+
+            <!-- TAB A: Customer Management -->
+            <div id="admin-panel-customers" class="space-y-4">
+                <div class="flex flex-col sm:flex-row gap-3 justify-between">
+                    <div class="relative flex-grow max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="admin-search-user" oninput="renderAdminUsers()" placeholder="ابحث عن اسم مستخدم..." 
+                            class="w-full bg-[#09090b] border border-white/15 rounded-xl py-2.5 pr-10 pl-4 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <button onclick="openAddUserModal()" class="neon-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        إضافة عميل يدوياً
+                    </button>
+                </div>
+
+                <!-- Users Table -->
+                <div class="glass-panel rounded-2xl overflow-hidden border border-white/10">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-white/5 text-gray-400 border-b border-white/10">
+                                <tr>
+                                    <th class="py-3.5 px-4 font-bold">اسم المستخدم</th>
+                                    <th class="py-3.5 px-4 font-bold">الختوم</th>
+                                    <th class="py-3.5 px-4 font-bold">الحالة</th>
+                                    <th class="py-3.5 px-4 font-bold text-center">إجراءات سريعة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-tbody" class="divide-y divide-white/5">
+                                <!-- Generated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Admin Notifications (إشعارات الجوائز) -->
+            <div id="admin-panel-notifications" class="hidden space-y-4">
+                <div class="glass-panel rounded-2xl p-5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="bell" class="w-5 h-5 text-amber-400"></i>
+                            إشعارات البطاقات المكتملة والجوائز
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-0.5">عندما يفتح الزبون بطاقة الحظ يظهر إشعار هنا لتقوم بإضافة الجائزة له في iCafeCloud ثم تأكيد التسليم.</p>
+                    </div>
+                    <button onclick="clearDeliveredNotifications()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold transition whitespace-nowrap">
+                        مسح الإشعارات المسلمة
+                    </button>
+                </div>
+
+                <div class="glass-panel rounded-2xl overflow-hidden border border-white/10">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-sm">
+                            <thead class="bg-white/5 text-gray-400 border-b border-white/10">
+                                <tr>
+                                    <th class="py-3.5 px-4 font-bold">اسم المستخدم</th>
+                                    <th class="py-3.5 px-4 font-bold">الجائزة العشوائية</th>
+                                    <th class="py-3.5 px-4 font-bold">التاريخ والوقت</th>
+                                    <th class="py-3.5 px-4 font-bold">الحالة</th>
+                                    <th class="py-3.5 px-4 font-bold text-center">إجراء</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-notifications-tbody" class="divide-y divide-white/5">
+                                <!-- Generated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Random Prizes Management (إدارة الجوائز) -->
+            <div id="admin-panel-prizes" class="hidden space-y-5">
+                <form onsubmit="handleAddPrize(event)" class="glass-panel rounded-2xl p-5 border border-white/10 space-y-4">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="plus-circle" class="w-5 h-5 neon-text"></i>
+                        إضافة جائزة جديدة لقائمة الحظ
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">اسم الجائزة</label>
+                            <input type="text" id="new-prize-name" required placeholder="مثال: ساعة لعب مجانية VIP" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">احتمالية الظهور</label>
+                            <select id="new-prize-rarity" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-400">
+                                <option value="common">شائع (وزن 50)</option>
+                                <option value="medium" selected>متوسط (وزن 25)</option>
+                                <option value="rare">نادر (وزن 10)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="neon-btn px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        إضافة إلى قائمة الجوائز
+                    </button>
+                </form>
+
+                <div class="glass-panel rounded-2xl p-5 border border-white/10">
+                    <h3 class="text-base font-bold text-white mb-4">الجوائز الحالية في بطاقة الحظ</h3>
+                    <div id="admin-prizes-list" class="space-y-2.5">
+                        <!-- Generated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB B: Settings & API Configuration -->
+            <div id="admin-panel-settings" class="hidden space-y-6">
+                <form onsubmit="saveAdminSettings(event)" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <!-- General & Identity Settings -->
+                    <div class="glass-panel rounded-2xl p-6 space-y-4">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
+                            <i data-lucide="palette" class="w-5 h-5 neon-text"></i>
+                            الهوية وإعدادات البطاقة
+                        </h3>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">اسم الصالة</label>
+                            <input type="text" id="set-lounge-name" required class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">اللون الأساسي (نيون)</label>
+                            <div class="flex items-center gap-3">
+                                <input type="color" id="set-theme-color" class="w-12 h-10 rounded-lg bg-transparent border-0 cursor-pointer">
+                                <span class="text-xs text-gray-400">يغير لون الإضاءة والأزرار في الموقع بالكامل</span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-400 mb-1.5">قيمة الختم (ليرة سورية)</label>
+                                <input type="number" id="set-stamp-value" min="1" required class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-400 mb-1.5">عدد الختوم للجائزة</label>
+                                <input type="number" id="set-total-stamps" min="2" max="30" required class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">وصف الجائزة</label>
+                            <input type="text" id="set-reward-desc" required placeholder="مثال: ساعة لعب مجانية" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">رمز PIN للدخول للإدارة</label>
+                            <input type="text" id="set-admin-pin" required class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm">
+                        </div>
+                    </div>
+
+                    <!-- iCafeCloud API Settings -->
+                    <div class="glass-panel rounded-2xl p-6 space-y-4">
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2 mb-2">
+                            <i data-lucide="cloud-cog" class="w-5 h-5 text-purple-400"></i>
+                            إعدادات الربط مع iCafeCloud API
+                        </h3>
+
+                        <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs leading-relaxed">
+                            <strong>ملاحظة أمنية مهمة:</strong> لحماية مفتاح الـ API الخاص بك من السرقة، لا يُنصح بوضعه مباشرة في واجهة المتصفح. عند الانتقال للربط الحقيقي، يتم وضع المفتاح داخل <strong>Serverless / Edge Function</strong> (مثل Supabase أو Cloudflare Workers) وتُوضع رابطها هنا.
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">iCafeCloud Cafe ID</label>
+                            <input type="text" id="set-cafe-id" placeholder="مثال: 12345" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 mb-1.5">رابط الـ API أو الـ Edge Function</label>
+                            <input type="text" id="set-api-url" placeholder="https://api.yourdomain.com/sync-icafe" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white text-sm" dir="ltr">
+                        </div>
+
+                        <div class="pt-4">
+                            <button type="submit" class="w-full neon-btn font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                                <i data-lucide="save" class="w-4 h-4"></i>
+                                حفظ جميع الإعدادات
+                            </button>
+                        </div>
+                    </div>
+
+                </form>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-5 text-center text-xs text-gray-500">
+        <p>© <span id="footer-year"></span> <span id="footer-lounge-name">RESPAWN</span> Gaming Lounge — نظام بطاقة الولاء الإلكترونية</p>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // ==========================================
+        // 1. State & Default Data
+        // ==========================================
+        const DEFAULT_SETTINGS = {
+            loungeName: 'RESPAWN',
+            themeColor: '#06b6d4',
+            stampValue: 700,
+            totalStamps: 10,
+            rewardDesc: 'جائزة حظ عشوائية',
+            adminPin: '1234',
+            cafeId: '',
+            apiUrl: ''
+        };
+
+        const DEFAULT_PRIZES = [
+            { id: 'p1', name: 'ساعة لعب مجانية', rarity: 'common', weight: 50 },
+            { id: 'p2', name: 'رصيد 500 ليرة', rarity: 'common', weight: 45 },
+            { id: 'p3', name: 'مشروب طاقة مجاني', rarity: 'medium', weight: 25 },
+            { id: 'p4', name: 'خصم 25% على التعبئة القادمة', rarity: 'medium', weight: 20 },
+            { id: 'p5', name: 'ساعتين لعب مجاناً', rarity: 'rare', weight: 10 }
+        ];
+
+        const RARITY_LABELS = {
+            common: { label: 'شائع', weight: 50, badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
+            medium: { label: 'متوسط', weight: 25, badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+            rare: { label: 'نادر', weight: 10, badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30' }
+        };
+
+        const DEFAULT_USERS = {
+            'firas_pro': {
+                username: 'Firas_Pro',
+                stamps: 4,
+                pendingRewards: 0,
+                totalRedeemed: 1,
+                history: [
+                    { date: '2026-12-15 18:30', text: 'تعبئة رصيد بقيمة 1400 ل.س (+2 ختم)', type: 'earn' },
+                    { date: '2026-12-12 20:10', text: 'تعبئة رصيد بقيمة 700 ل.س (+1 ختم)', type: 'earn' },
+                    { date: '2026-12-10 15:00', text: 'ختم مجاني للتفعيل الأول (+1 ختم)', type: 'bonus' }
+                ]
+            },
+            'lina_gg': {
+                username: 'Lina_GG',
+                stamps: 9,
+                pendingRewards: 0,
+                totalRedeemed: 0,
+                history: [
+                    { date: '2026-12-16 21:00', text: 'تعبئة رصيد بقيمة 2100 ل.س (+3 ختم)', type: 'earn' },
+                    { date: '2026-12-14 19:20', text: 'إضافة يدوية من الإدارة (+5 ختم)', type: 'admin' },
+                    { date: '2026-12-11 14:15', text: 'ختم مجاني للتفعيل الأول (+1 ختم)', type: 'bonus' }
+                ]
+            }
+        };
+
+        let settings = {};
+        let users = {};
+        let prizes = [];
+        let notifications = [];
+        let currentCustomerKey = null;
+
+        // ==========================================
+        // 2. Initialization & Persistence
+        // ==========================================
+        function loadData() {
+            try {
+                const savedSettings = localStorage.getItem('respawn_loyalty_settings');
+                const savedUsers = localStorage.getItem('respawn_loyalty_users');
+                const savedPrizes = localStorage.getItem('respawn_loyalty_prizes');
+                const savedNotifs = localStorage.getItem('respawn_loyalty_notifications');
+
+                settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
+                users = savedUsers ? JSON.parse(savedUsers) : JSON.parse(JSON.stringify(DEFAULT_USERS));
+                prizes = savedPrizes ? JSON.parse(savedPrizes) : JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+                notifications = savedNotifs ? JSON.parse(savedNotifs) : [];
+            } catch (e) {
+                settings = { ...DEFAULT_SETTINGS };
+                users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                prizes = JSON.parse(JSON.stringify(DEFAULT_PRIZES));
+                notifications = [];
+            }
+            applySettingsToUI();
+            updateNotifBadge();
+        }
+
+        function saveData() {
+            localStorage.setItem('respawn_loyalty_settings', JSON.stringify(settings));
+            localStorage.setItem('respawn_loyalty_users', JSON.stringify(users));
+            localStorage.setItem('respawn_loyalty_prizes', JSON.stringify(prizes));
+            localStorage.setItem('respawn_loyalty_notifications', JSON.stringify(notifications));
+            updateNotifBadge();
+        }
+
+        function updateNotifBadge() {
+            const pendingCount = notifications.filter(n => n.status === 'pending').length;
+            const badge = document.getElementById('admin-notif-badge');
+            if (!badge) return;
+            if (pendingCount > 0) {
+                badge.textContent = pendingCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 3. UI Helpers (Toast, Modal, Navigation)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200',
+                error: 'bg-red-500/20 border-red-500/50 text-red-200',
+                bonus: 'bg-purple-500/25 border-purple-400/60 text-purple-100',
+                info: 'bg-cyan-500/20 border-cyan-500/50 text-cyan-100'
+            };
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                bonus: 'party-popper',
+                info: 'info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border backdrop-blur-md shadow-xl text-sm font-bold transition-all duration-300 ${colors[type]}`;
+            toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-5 h-5 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openModal(title, bodyHtml, footerHtml) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('modal-footer').innerHTML = footerHtml;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchView(view) {
+            document.getElementById('view-customer').classList.toggle('hidden', view !== 'customer');
+            document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
+
+            const btnCust = document.getElementById('btn-nav-customer');
+            const btnAdmin = document.getElementById('btn-nav-admin');
+
+            if (view === 'customer') {
+                btnCust.className = 'px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 bg-white/10 text-white transition';
+                btnAdmin.className = 'px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 transition';
+            } else {
+                btnAdmin.className = 'px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 bg-white/10 text-white transition';
+                btnCust.className = 'px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 transition';
+                renderAdminUsers();
+                renderAdminNotifications();
+                renderAdminPrizes();
+            }
+            lucide.createIcons();
+        }
+
+        function formatNow() {
+            const now = new Date();
+            return now.toISOString().slice(0, 16).replace('T', ' ');
+        }
+
+        // ==========================================
+        // 4. Customer View Logic
+        // ==========================================
+        function quickFillUser(username) {
+            document.getElementById('customer-username-input').value = username;
+            lookupUser(username);
+        }
+
+        function handleCustomerLookup(e) {
+            e.preventDefault();
+            const raw = document.getElementById('customer-username-input').value.trim();
+            if (!raw) return;
+            lookupUser(raw);
+        }
+
+        function lookupUser(rawUsername) {
+            const key = rawUsername.toLowerCase();
+            if (!users[key]) {
+                // First-time activation -> Award 1 FREE stamp!
+                users[key] = {
+                    username: rawUsername,
+                    stamps: 1,
+                    pendingRewards: 0,
+                    totalRedeemed: 0,
+                    history: [
+                        { date: formatNow(), text: 'ختم مجاني لتفعيل البطاقة لأول مرة (+1 ختم)', type: 'bonus' }
+                    ]
+                };
+                saveData();
+                showToast(`🎉 أهلاً بك يا ${rawUsername}! تم تفعيل بطاقتك وإضافة ختم مجاني كهدية أولى!`, 'bonus');
+            }
+            if (typeof users[key].pendingRewards !== 'number') users[key].pendingRewards = 0;
+            currentCustomerKey = key;
+            renderCustomerCard(key);
+        }
+
+        // Handle stamp rollover automatically when reaching totalStamps
+        function processStampRollover(user) {
+            let newlyCompleted = 0;
+            while (user.stamps >= settings.totalStamps) {
+                user.stamps -= settings.totalStamps;
+                user.pendingRewards = (user.pendingRewards || 0) + 1;
+                newlyCompleted++;
+            }
+            if (newlyCompleted > 0) {
+                const carryMsg = user.stamps > 0 ? ` وتم ترحيل (${user.stamps}) ختم للبطاقة الجديدة` : ' وبدأت بطاقة جديدة';
+                user.history.unshift({
+                    date: formatNow(),
+                    text: `🎉 اكتملت ${newlyCompleted} بطاقة ولاء! جاهزة لفتح بطاقة الحظ${carryMsg}`,
+                    type: 'bonus'
+                });
+            }
+            return newlyCompleted;
+        }
+
+        function renderCustomerCard(key) {
+            const user = users[key];
+            if (!user) return;
+            if (typeof user.pendingRewards !== 'number') user.pendingRewards = 0;
+
+            document.getElementById('customer-card-section').classList.remove('hidden');
+            document.getElementById('card-username').textContent = user.username;
+            document.getElementById('card-stamp-value').textContent = settings.stampValue;
+            document.getElementById('card-reward-title').textContent = settings.rewardDesc;
+
+            const remaining = Math.max(0, settings.totalStamps - user.stamps);
+            const percent = Math.min(100, Math.round((user.stamps / settings.totalStamps) * 100));
+
+            document.getElementById('card-stamps-count').textContent = user.stamps;
+            document.getElementById('card-stamps-remaining').textContent = remaining;
+            document.getElementById('card-progress-percent').textContent = `${percent}%`;
+            document.getElementById('card-progress-bar').style.width = `${percent}%`;
+
+            // Reward Unlocked / Lucky Card Banner
+            const banner = document.getElementById('reward-unlocked-banner');
+            const pendingCountEl = document.getElementById('pending-cards-count');
+            if (user.pendingRewards > 0) {
+                banner.classList.remove('hidden');
+                if (pendingCountEl) pendingCountEl.textContent = user.pendingRewards;
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            // Render stamps grid
+            const grid = document.getElementById('stamps-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= settings.totalStamps; i++) {
+                const isEarned = i <= user.stamps;
+                const cell = document.createElement('div');
+                cell.className = `aspect-square rounded-2xl flex flex-col items-center justify-center gap-1 transition ${isEarned ? 'stamp-earned text-white' : 'stamp-empty text-gray-600'}`;
+                cell.innerHTML = isEarned
+                    ? `<i data-lucide="zap" class="w-7 h-7 sm:w-8 sm:h-8 fill-white"></i><span class="text-[11px] font-black">#${i}</span>`
+                    : `<span class="text-sm font-bold opacity-50">${i}</span>`;
+                grid.appendChild(cell);
+            }
+
+            // Render History
+            const histList = document.getElementById('customer-history-list');
+            if (!user.history || user.history.length === 0) {
+                histList.innerHTML = `<p class="text-gray-500 text-sm text-center py-4">لا توجد حركات مسجلة بعد.</p>`;
+            } else {
+                histList.innerHTML = user.history.map(item => `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 text-sm">
+                        <span class="text-gray-200 font-semibold">${item.text}</span>
+                        <span class="text-[11px] text-gray-500 whitespace-nowrap" dir="ltr">${item.date}</span>
+                    </div>
+                `).join('');
+            }
+
+            lucide.createIcons();
+            document.getElementById('customer-card-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function openSimulateTopUpModal() {
+            if (!currentCustomerKey) return;
+            const user = users[currentCustomerKey];
+            openModal(
+                'محاكاة تعبئة الرصيد من iCafeCloud',
+                `
+                    <p class="mb-3">أدخل مبلغ التعبئة بالليرة السورية لـ <strong class="text-white">${user.username}</strong> لتجربة الحساب التلقائي للختوم (كل <strong class="text-white">${settings.stampValue} ل.س</strong> = ختم واحد):</p>
+                    <input type="number" id="sim-topup-amount" value="${settings.stampValue * 2}" min="100" step="100"
+                        class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-3 text-white text-lg font-bold focus:outline-none focus:border-cyan-400">
+                `,
+                `
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-sm font-bold">إلغاء</button>
+                    <button onclick="confirmSimulateTopUp('${currentCustomerKey}')" class="neon-btn px-5 py-2 rounded-xl text-sm font-bold">احتساب وإضافة الختوم</button>
+                `
+            );
+        }
+
+        function confirmSimulateTopUp(key) {
+            const amount = parseInt(document.getElementById('sim-topup-amount').value, 10) || 0;
+            const earned = Math.floor(amount / settings.stampValue);
+            closeModal();
+
+            if (earned <= 0) {
+                showToast(`المبلغ (${amount} ل.س) أقل من قيمة الختم الواحد (${settings.stampValue} ل.س).`, 'error');
+                return;
+            }
+
+            users[key].stamps += earned;
+            users[key].history.unshift({
+                date: formatNow(),
+                text: `تعبئة رصيد بقيمة ${amount} ل.س (+${earned} ختم)`,
+                type: 'earn'
+            });
+
+            const completed = processStampRollover(users[key]);
+            saveData();
+            if (currentCustomerKey === key) renderCustomerCard(key);
+            if (!document.getElementById('view-admin').classList.contains('hidden')) renderAdminUsers();
+
+            if (completed > 0) {
+                showToast(`🎉 مبروك! اكتملت بطاقتك وبدأت بطاقة جديدة تلقائياً! افتح بطاقة الحظ الآن.`, 'bonus');
+            } else {
+                showToast(`تم احتساب وإضافة ${earned} ختم بنجاح بناءً على تعبئة ${amount} ل.س!`, 'success');
+            }
+        }
+
+        // ==========================================
+        // 4.5 Lucky Prize Reveal (بطاقة الحظ العشوائية)
+        // ==========================================
+        function pickWeightedPrize() {
+            if (!prizes || prizes.length === 0) {
+                return { name: 'ساعة لعب مجانية', rarity: 'common' };
+            }
+            const totalWeight = prizes.reduce((sum, p) => sum + (Number(p.weight) || 10), 0);
+            let rand = Math.random() * totalWeight;
+            for (const p of prizes) {
+                rand -= (Number(p.weight) || 10);
+                if (rand <= 0) return p;
+            }
+            return prizes[0];
+        }
+
+        function triggerConfetti(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const colors = ['#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#10b981', '#ffffff'];
+            for (let i = 0; i < 36; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${Math.random() * 100}%`;
+                piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.animationDelay = `${Math.random() * 0.4}s`;
+                piece.style.animationDuration = `${1.8 + Math.random() * 1.1}s`;
+                container.appendChild(piece);
+            }
+        }
+
+        function openLuckyCardModal() {
+            if (!currentCustomerKey || !users[currentCustomerKey]) return;
+            const user = users[currentCustomerKey];
+            if ((user.pendingRewards || 0) <= 0) return;
+
+            // Pick prize silently without showing any odds/probabilities to the customer
+            const wonPrize = pickWeightedPrize();
+            let isRevealed = false;
+
+            openModal(
+                '🎁 اخدش بطاقة الحظ',
+                `
+                    <div id="lucky-modal-stage" class="relative overflow-hidden rounded-2xl bg-[#09090b] border border-purple-500/40 p-5 text-center">
+                        <p id="lucky-status-text" class="text-xs font-bold text-gray-300 mb-3">امسح أو اخدش البطاقة بالماوس أو بإصبعك لكشف جائزتك!</p>
+                        
+                        <div id="scratch-wrapper" class="relative w-full h-40 mx-auto rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-br from-purple-900/50 via-[#12121a] to-cyan-900/50 flex flex-col items-center justify-center select-none shadow-inner">
+                            <!-- Hidden Prize Underneath -->
+                            <div class="p-4 text-center z-0 pointer-events-none">
+                                <span class="text-[11px] font-bold text-amber-300 uppercase tracking-wider block mb-1">🎉 مبروك! جائزتك هي</span>
+                                <div id="lucky-prize-display" class="text-2xl font-black neon-text leading-snug">
+                                    ${wonPrize.name}
+                                </div>
+                            </div>
+                            <!-- Scratch Overlay Canvas -->
+                            <canvas id="scratch-canvas" class="absolute inset-0 w-full h-full z-10 cursor-pointer touch-none"></canvas>
+                        </div>
+
+                        <p id="lucky-sub-msg" class="text-xs text-gray-400 mt-4 hidden"></p>
+                    </div>
+                `,
+                `<button id="lucky-close-btn" onclick="closeModal()" class="hidden neon-btn px-6 py-2.5 rounded-xl text-sm font-bold w-full">رائع! العودة لبطاقتي الجديدة</button>`
+            );
+
+            // Initialize interactive scratch canvas
+            setTimeout(() => {
+                const canvas = document.getElementById('scratch-canvas');
+                const wrapper = document.getElementById('scratch-wrapper');
+                if (!canvas || !wrapper) return;
+
+                const rect = wrapper.getBoundingClientRect();
+                canvas.width = rect.width || 320;
+                canvas.height = rect.height || 160;
+                const ctx = canvas.getContext('2d');
+
+                // Draw metallic silver scratch coating
+                const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                grad.addColorStop(0, '#475569');
+                grad.addColorStop(0.5, '#cbd5e1');
+                grad.addColorStop(1, '#64748b');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Subtle diagonal pattern
+                ctx.fillStyle = 'rgba(255,255,255,0.12)';
+                for (let x = -canvas.height; x < canvas.width; x += 28) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x + 12, 0);
+                    ctx.lineTo(x + 12 + canvas.height, canvas.height);
+                    ctx.lineTo(x + canvas.height, canvas.height);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Coating text
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 20px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('✨ اخدش هنا لكشف الجائزة ✨', canvas.width / 2, canvas.height / 2);
+
+                let isDrawing = false;
+                let lastPos = null;
+                let scratchMoves = 0;
+
+                function getPos(e) {
+                    const r = canvas.getBoundingClientRect();
+                    return {
+                        x: (e.clientX - r.left) * (canvas.width / r.width),
+                        y: (e.clientY - r.top) * (canvas.height / r.height)
+                    };
+                }
+
+                function completeReveal() {
+                    if (isRevealed) return;
+                    isRevealed = true;
+                    canvas.style.transition = 'opacity 0.45s ease';
+                    canvas.style.opacity = '0';
+                    setTimeout(() => canvas.remove(), 450);
+
+                    document.getElementById('lucky-status-text').textContent = '🎉 تم كشف بطاقة الحظ بنجاح!';
+                    const subMsg = document.getElementById('lucky-sub-msg');
+                    subMsg.classList.remove('hidden');
+                    subMsg.className = 'text-xs font-bold text-emerald-300 mt-4';
+                    subMsg.textContent = 'تم إرسال إشعار للإدارة لتسليم جائزتك!';
+                    document.getElementById('lucky-close-btn').classList.remove('hidden');
+                    triggerConfetti('lucky-modal-stage');
+
+                    // Deduct pending reward & log to customer + admin notifications
+                    user.pendingRewards = Math.max(0, (user.pendingRewards || 1) - 1);
+                    user.totalRedeemed = (user.totalRedeemed || 0) + 1;
+                    user.history.unshift({
+                        date: formatNow(),
+                        text: `🏆 فزت بجائزة الحظ: (${wonPrize.name}) - بانتظار التسليم`,
+                        type: 'bonus'
+                    });
+
+                    notifications.unshift({
+                        id: 'n_' + Date.now(),
+                        username: user.username,
+                        prize: wonPrize.name,
+                        date: formatNow(),
+                        status: 'pending'
+                    });
+
+                    saveData();
+                    renderCustomerCard(currentCustomerKey);
+                    showToast(`مبروك! فزت بـ "${wonPrize.name}" وتم إشعار الإدارة.`, 'bonus');
+                }
+
+                function checkScratchedArea() {
+                    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                    let transparent = 0;
+                    const step = 32; // Faster sampling for smooth performance
+                    for (let i = 3; i < imgData.length; i += step) {
+                        if (imgData[i] === 0) transparent++;
+                    }
+                    const totalSampled = imgData.length / step;
+                    if (transparent / totalSampled > 0.38) {
+                        completeReveal();
+                    }
+                }
+
+                function scratchAt(e) {
+                    if (!isDrawing || isRevealed) return;
+                    const pos = getPos(e);
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.lineWidth = 48;
+
+                    ctx.beginPath();
+                    if (lastPos) {
+                        ctx.moveTo(lastPos.x, lastPos.y);
+                        ctx.lineTo(pos.x, pos.y);
+                        ctx.stroke();
+                    } else {
+                        ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    lastPos = pos;
+
+                    // Check percentage every 6 moves so dragging stays silky smooth
+                    scratchMoves++;
+                    if (scratchMoves % 6 === 0) {
+                        checkScratchedArea();
+                    }
+                }
+
+                canvas.addEventListener('pointerdown', (e) => {
+                    isDrawing = true;
+                    lastPos = null;
+                    canvas.setPointerCapture(e.pointerId);
+                    scratchAt(e);
+                });
+                canvas.addEventListener('pointermove', scratchAt);
+                canvas.addEventListener('pointerup', () => {
+                    if (!isDrawing) return;
+                    isDrawing = false;
+                    lastPos = null;
+                    checkScratchedArea();
+                });
+                canvas.addEventListener('pointercancel', () => {
+                    isDrawing = false;
+                    lastPos = null;
+                });
+            }, 80);
+        }
+
+        // ==========================================
+        // 5. Admin Authentication & Panel
+        // ==========================================
+        function openAdminAuth() {
+            openModal(
+                'دخول لوحة الإدارة',
+                `
+                    <p class="mb-3">يرجى إدخال رمز الحماية (PIN) الخاص بالمدير:</p>
+                    <input type="password" id="admin-pin-input" placeholder="••••" 
+                        class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-3 text-center text-white text-xl tracking-widest focus:outline-none focus:border-cyan-400">
+                    <p class="text-[11px] text-gray-500 mt-2 text-center">الرمز الافتراضي للتجربة: <strong class="text-gray-300">1234</strong></p>
+                `,
+                `
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-sm font-bold">إلغاء</button>
+                    <button onclick="verifyAdminPin()" class="neon-btn px-5 py-2 rounded-xl text-sm font-bold">دخول</button>
+                `
+            );
+            setTimeout(() => document.getElementById('admin-pin-input')?.focus(), 100);
+        }
+
+        function verifyAdminPin() {
+            const entered = document.getElementById('admin-pin-input').value;
+            if (entered === settings.adminPin) {
+                closeModal();
+                switchView('admin');
+            } else {
+                showToast('رمز الحماية (PIN) غير صحيح!', 'error');
+            }
+        }
+
+        function switchAdminTab(tab) {
+            const tabs = ['customers', 'notifications', 'prizes', 'settings'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`admin-panel-${t}`);
+                const btn = document.getElementById(`admin-tab-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'px-4 py-2 rounded-xl text-sm font-bold bg-white/10 text-white transition flex items-center gap-2 relative'
+                        : 'px-4 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-white transition flex items-center gap-2 relative';
+                }
+            });
+            if (tab === 'notifications') renderAdminNotifications();
+            if (tab === 'prizes') renderAdminPrizes();
+            if (tab === 'customers') renderAdminUsers();
+            lucide.createIcons();
+        }
+
+        function renderAdminNotifications() {
+            const tbody = document.getElementById('admin-notifications-tbody');
+            if (!tbody) return;
+            if (notifications.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-500">لا توجد إشعارات جوائز حالياً.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = notifications.map(n => `
+                <tr class="hover:bg-white/[0.02] transition">
+                    <td class="py-3 px-4 font-bold text-white">${n.username}</td>
+                    <td class="py-3 px-4 font-bold text-amber-300">${n.prize}</td>
+                    <td class="py-3 px-4 text-xs text-gray-400" dir="ltr">${n.date}</td>
+                    <td class="py-3 px-4">
+                        ${n.status === 'pending'
+                            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">بانتظار التسليم</span>`
+                            : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">تم التسليم</span>`
+                        }
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        ${n.status === 'pending'
+                            ? `<button onclick="markNotificationDelivered('${n.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">تأكيد التسليم وإزالة من القائمة المعلقة</button>`
+                            : `<span class="text-xs text-gray-500">مؤرشف</span>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function markNotificationDelivered(id) {
+            const notif = notifications.find(n => n.id === id);
+            if (!notif) return;
+            notif.status = 'delivered';
+            saveData();
+            renderAdminNotifications();
+            showToast(`تم تأكيد تسليم الجائزة (${notif.prize}) للعميل ${notif.username}.`, 'success');
+        }
+
+        function clearDeliveredNotifications() {
+            notifications = notifications.filter(n => n.status === 'pending');
+            saveData();
+            renderAdminNotifications();
+            showToast('تم مسح جميع الإشعارات المسلمة.', 'info');
+        }
+
+        function renderAdminPrizes() {
+            const list = document.getElementById('admin-prizes-list');
+            if (!list) return;
+            if (prizes.length === 0) {
+                list.innerHTML = `<p class="text-gray-500 text-sm text-center py-4">لا توجد جوائز مضافة حالياً.</p>`;
+                return;
+            }
+            list.innerHTML = prizes.map(p => {
+                const r = RARITY_LABELS[p.rarity] || RARITY_LABELS.medium;
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+                        <div class="flex items-center gap-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${r.badge}">${r.label}</span>
+                            <span class="font-bold text-white text-sm">${p.name}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select onchange="updatePrizeRarity('${p.id}', this.value)" class="bg-[#09090b] border border-white/15 rounded-lg px-2.5 py-1 text-xs text-gray-200">
+                                <option value="common" ${p.rarity === 'common' ? 'selected' : ''}>شائع</option>
+                                <option value="medium" ${p.rarity === 'medium' ? 'selected' : ''}>متوسط</option>
+                                <option value="rare" ${p.rarity === 'rare' ? 'selected' : ''}>نادر</option>
+                            </select>
+                            <button onclick="deletePrize('${p.id}')" class="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400" title="حذف الجائزة">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function handleAddPrize(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-prize-name').value.trim();
+            const rarity = document.getElementById('new-prize-rarity').value;
+            if (!name) return;
+            prizes.push({
+                id: 'p_' + Date.now(),
+                name,
+                rarity,
+                weight: RARITY_LABELS[rarity].weight
+            });
+            document.getElementById('new-prize-name').value = '';
+            saveData();
+            renderAdminPrizes();
+            showToast(`تمت إضافة الجائزة "${name}" بنجاح.`, 'success');
+        }
+
+        function updatePrizeRarity(id, newRarity) {
+            const p = prizes.find(item => item.id === id);
+            if (!p) return;
+            p.rarity = newRarity;
+            p.weight = RARITY_LABELS[newRarity].weight;
+            saveData();
+            renderAdminPrizes();
+            showToast('تم تحديث احتمالية ظهور الجائزة.', 'info');
+        }
+
+        function deletePrize(id) {
+            prizes = prizes.filter(p => p.id !== id);
+            saveData();
+            renderAdminPrizes();
+            showToast('تم حذف الجائزة من القائمة.', 'info');
+        }
+
+        function renderAdminUsers() {
+            const tbody = document.getElementById('admin-users-tbody');
+            const filter = (document.getElementById('admin-search-user').value || '').trim().toLowerCase();
+            const keys = Object.keys(users).filter(k => users[k].username.toLowerCase().includes(filter));
+
+            document.getElementById('admin-total-users').textContent = Object.keys(users).length;
+
+            if (keys.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-gray-500">لا يوجد عملاء مطابقين للبحث.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = keys.map(key => {
+                const u = users[key];
+                const ready = u.stamps >= settings.totalStamps;
+                return `
+                    <tr class="hover:bg-white/[0.02] transition">
+                        <td class="py-3 px-4 font-bold text-white">${u.username}</td>
+                        <td class="py-3 px-4">
+                            <span class="font-black ${ready ? 'text-emerald-400' : 'neon-text'}">${u.stamps}</span>
+                            <span class="text-gray-500 text-xs">/ ${settings.totalStamps}</span>
+                        </td>
+                        <td class="py-3 px-4">
+                            ${ready 
+                                ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">يستحق الجائزة!</span>`
+                                : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/5 text-gray-300">نشط</span>`
+                            }
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="flex flex-wrap items-center justify-center gap-1.5">
+                                <button onclick="adminModifyStamp('${key}', 1)" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs font-bold">+1 ختم</button>
+                                <button onclick="adminModifyStamp('${key}', -1)" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 text-xs font-bold">-1</button>
+                                <button onclick="adminOpenTopUp('${key}')" class="px-2.5 py-1 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 text-xs font-bold">تعبئة</button>
+                                <button onclick="adminRedeemUser('${key}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">تسليم وتصفير</button>
+                                <button onclick="adminDeleteUser('${key}')" class="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400" title="حذف">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function adminModifyStamp(key, delta) {
+            const next = Math.max(0, users[key].stamps + delta);
+            if (next === users[key].stamps) return;
+            users[key].stamps = next;
+            users[key].history.unshift({
+                date: formatNow(),
+                text: delta > 0 ? `إضافة يدوية من الإدارة (+${delta} ختم)` : `خصم يدوي من الإدارة (${delta} ختم)`,
+                type: 'admin'
+            });
+            const completed = delta > 0 ? processStampRollover(users[key]) : 0;
+            saveData();
+            renderAdminUsers();
+            showToast(completed > 0
+                ? `تمت الإضافة واكتملت بطاقة ${users[key].username} تلقائياً!`
+                : `تم تحديث ختوم ${users[key].username} بنجاح.`, 'success');
+        }
+
+        function adminOpenTopUp(key) {
+            currentCustomerKey = key;
+            openSimulateTopUpModal();
+        }
+
+        function adminRedeemUser(key) {
+            users[key].stamps = 0;
+            users[key].totalRedeemed = (users[key].totalRedeemed || 0) + 1;
+            users[key].history.unshift({
+                date: formatNow(),
+                text: `تم تسليم الجائزة (${settings.rewardDesc}) وتصفير البطاقة`,
+                type: 'bonus'
+            });
+            saveData();
+            renderAdminUsers();
+            showToast(`تم تسليم الجائزة وتصفير بطاقة ${users[key].username}.`, 'success');
+        }
+
+        function adminDeleteUser(key) {
+            const name = users[key].username;
+            delete users[key];
+            if (currentCustomerKey === key) {
+                currentCustomerKey = null;
+                document.getElementById('customer-card-section').classList.add('hidden');
+            }
+            saveData();
+            renderAdminUsers();
+            showToast(`تم حذف العميل ${name}.`, 'info');
+        }
+
+        function openAddUserModal() {
+            openModal(
+                'إضافة عميل جديد يدوياً',
+                `
+                    <label class="block text-xs font-bold text-gray-400 mb-1.5">اسم المستخدم (كما في iCafeCloud)</label>
+                    <input type="text" id="new-user-name" placeholder="مثال: Omar_FPS" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white mb-3">
+                    <label class="block text-xs font-bold text-gray-400 mb-1.5">عدد الختوم الأولية</label>
+                    <input type="number" id="new-user-stamps" value="1" min="0" class="w-full bg-[#09090b] border border-white/15 rounded-xl px-4 py-2.5 text-white">
+                `,
+                `
+                    <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-gray-300 text-sm font-bold">إلغاء</button>
+                    <button onclick="confirmAddUser()" class="neon-btn px-5 py-2 rounded-xl text-sm font-bold">إضافة</button>
+                `
+            );
+        }
+
+        function confirmAddUser() {
+            const name = document.getElementById('new-user-name').value.trim();
+            const stamps = Math.max(0, parseInt(document.getElementById('new-user-stamps').value, 10) || 0);
+            if (!name) return showToast('يرجى إدخال اسم المستخدم.', 'error');
+            const key = name.toLowerCase();
+            if (users[key]) return showToast('هذا المستخدم موجود مسبقاً!', 'error');
+
+            users[key] = {
+                username: name,
+                stamps,
+                totalRedeemed: 0,
+                history: [{ date: formatNow(), text: `إنشاء البطاقة يدوياً من الإدارة (${stamps} ختم)`, type: 'admin' }]
+            };
+            saveData();
+            closeModal();
+            renderAdminUsers();
+            showToast(`تمت إضافة العميل ${name} بنجاح!`, 'success');
+        }
+
+        function saveAdminSettings(e) {
+            e.preventDefault();
+            settings.loungeName = document.getElementById('set-lounge-name').value.trim() || 'RESPAWN';
+            settings.themeColor = document.getElementById('set-theme-color').value || '#06b6d4';
+            settings.stampValue = Math.max(1, parseInt(document.getElementById('set-stamp-value').value, 10) || 700);
+            settings.totalStamps = Math.max(2, parseInt(document.getElementById('set-total-stamps').value, 10) || 10);
+            settings.rewardDesc = document.getElementById('set-reward-desc').value.trim() || 'ساعة لعب مجانية';
+            settings.adminPin = document.getElementById('set-admin-pin').value.trim() || '1234';
+            settings.cafeId = document.getElementById('set-cafe-id').value.trim();
+            settings.apiUrl = document.getElementById('set-api-url').value.trim();
+
+            saveData();
+            applySettingsToUI();
+            renderAdminUsers();
+            showToast('تم حفظ الإعدادات وتطبيق التغييرات فوراً!', 'success');
+        }
+
+        // Start App
+        window.onload = () => {
+            loadData();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
